@@ -1,8 +1,45 @@
-// Optional account sync — same Firebase project and sign-in as the Gridiron HUD
-// page. Fuel's data lives under the `fuel` field of users/{uid}; only changed
-// items are written (merge), so the fantasy-team data in the same document is
-// never touched.
-import { S, dirty, mergeIn, onChange, resetLocal } from './store.js';
+// Account sync — same Firebase project and sign-in as the Gridiron HUD page.
+//
+// Storage layout ("split"): many small documents under users/{uid}/fuel/, so no
+// single document approaches Firestore's 1 MB limit:
+//   meta            profile, settings, weights
+//   m-YYYY-MM       one month of days
+//   foods-0..15     the food library, sharded by id
+//   recipes-0..7    saved meals, sharded by id
+// Only changed records are written (merge). The first version kept everything in
+// the `fuel` field of users/{uid} ("legacy"); that is still used if the Firestore
+// rules don't yet allow the sub-collection, and is moved over and removed once
+// they do.
+import { S, dirty, mergeIn, onChange, resetLocal, allPaths } from './store.js';
+
+const FOOD_SHARDS = 16, RECIPE_SHARDS = 8;
+function shard(id, n) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h % n; }
+function docFor(sec, key) {
+  if (key == null || sec === 'weights') return 'meta';
+  if (sec === 'days') return 'm-' + key.slice(0, 7);
+  if (sec === 'foods') return 'foods-' + shard(key, FOOD_SHARDS);
+  return 'recipes-' + shard(key, RECIPE_SHARDS);
+}
+// Rebuild the store's shape from split documents (all of them, or just changed ones).
+function assemble(docs) {
+  const r = { profile: null, settings: null, foods: {}, recipes: {}, days: {}, weights: {} };
+  for (const d of docs) {
+    const id = d.id, x = d.data() || {};
+    if (id === 'meta') { if (x.profile) r.profile = x.profile; if (x.settings) r.settings = x.settings; Object.assign(r.weights, x.weights || {}); }
+    else if (id.startsWith('m-')) Object.assign(r.days, x.days || {});
+    else if (id.startsWith('foods-')) Object.assign(r.foods, x.items || {});
+    else if (id.startsWith('recipes-')) Object.assign(r.recipes, x.items || {});
+  }
+  return r;
+}
+export const RULES = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}`;
 
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyCa2M-rHpWNhayexVu_Pmk5JHtMsZjPcZs',
@@ -29,7 +66,7 @@ export const authMsg = e => { const c = (e && e.code) || ''; return AUTH_ERRORS[
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(s); });
 
 export const CLOUD = {
-  ready: false, loading: false, authKnown: false, user: null, db: null, unsub: null, timer: null, token: null, status: 'off', msg: '', savedAt: 0,
+  ready: false, loading: false, authKnown: false, user: null, mode: null, needsRules: false, db: null, unsub: null, timer: null, token: null, status: 'off', msg: '', savedAt: 0,
   listeners: new Set(),
   on(fn) { this.listeners.add(fn); },
   emit(kind) { for (const fn of this.listeners) fn(kind); },
@@ -53,6 +90,7 @@ export const CLOUD = {
     finally { this.loading = false; }
   },
   ref() { return this.db.collection('users').doc(this.user.uid); },
+  col() { return this.ref().collection('fuel'); },
   async onAuth(u) {
     this.user = u; this.authKnown = true; if (this.unsub) { this.unsub(); this.unsub = null; }
     let wiped = false;
@@ -67,20 +105,50 @@ export const CLOUD = {
     if (!u) { this.set('off'); return; }
     this.set('saving', 'Syncing…');
     try {
+      let split = null;
+      try { split = await this.col().get(); } catch (e) { if (e.code !== 'permission-denied') throw e; }
       const snap = await this.ref().get();
-      const remote = snap.exists ? snap.data().fuel : null;
-      const { changed, push } = mergeIn(remote);
-      for (const p of push) dirty.add(p);
+      const legacy = snap.exists ? snap.data().fuel : null;
+      this.mode = split ? 'split' : 'legacy'; this.needsRules = !split;
+      let changed = false;
+      if (split) {
+        const r = mergeIn(assemble(split.docs)); changed = r.changed;
+        for (const p of r.push) dirty.add(p);
+        if (legacy) {
+          // move the old single-document copy over: take anything newer from it, then write everything out
+          if (mergeIn(legacy, { partial: true }).changed) changed = true;
+          for (const p of allPaths()) dirty.add(p);
+        }
+      } else {
+        const r = mergeIn(legacy); changed = r.changed;
+        for (const p of r.push) dirty.add(p);
+      }
       if (changed) this.emit('data');
       if (dirty.size) await this.flush(); else this.set('saved');
+      if (split && legacy && !dirty.size && this.status !== 'error') {
+        try { const del = firebase.firestore.FieldValue.delete(); await this.ref().update({ fuel: del, fuelToken: del }); }
+        catch (e) { console.warn('Fuel: could not remove the old copy (will retry next sign-in)', e); }
+      }
     } catch (e) { console.warn('Fuel: cloud load failed', e); this.set('error', e.code === 'permission-denied' ? 'Firestore rules are blocking access.' : authMsg(e)); }
-    this.unsub = this.ref().onSnapshot(s => {
-      if (!s.exists || s.metadata.hasPendingWrites) return;
-      const d = s.data(); if (!d.fuel || d.fuelToken === this.token) return;
-      const { changed, push } = mergeIn(d.fuel);
-      if (changed) this.emit('remote');
-      if (push.length) { for (const p of push) dirty.add(p); this.schedule(); }
-    }, e => this.set('error', authMsg(e)));
+    const onErr = e => this.set('error', authMsg(e));
+    if (this.mode === 'split') {
+      this.unsub = this.col().onSnapshot(qs => {
+        if (qs.metadata.hasPendingWrites) return;
+        const docs = qs.docChanges().filter(c => c.type !== 'removed').map(c => c.doc);
+        if (!docs.length) return;
+        const { changed, push } = mergeIn(assemble(docs), { partial: true });
+        if (changed) this.emit('remote');
+        if (push.length) { for (const p of push) dirty.add(p); this.schedule(); }
+      }, onErr);
+    } else {
+      this.unsub = this.ref().onSnapshot(s => {
+        if (!s.exists || s.metadata.hasPendingWrites) return;
+        const d = s.data(); if (!d.fuel || d.fuelToken === this.token) return;
+        const { changed, push } = mergeIn(d.fuel, { partial: true });
+        if (changed) this.emit('remote');
+        if (push.length) { for (const p of push) dirty.add(p); this.schedule(); }
+      }, onErr);
+    }
   },
   schedule() {
     if (!this.user || !this.ready || !dirty.size) return;
@@ -90,6 +158,32 @@ export const CLOUD = {
   async flush() {
     if (!this.user || !dirty.size) return;
     const paths = [...dirty]; dirty.clear();
+    try {
+      if (this.mode === 'split') await this.writeSplit(paths); else await this.writeLegacy(paths);
+      this.set(dirty.size ? 'saving' : 'saved');
+    } catch (e) {
+      for (const p of paths) dirty.add(p);
+      console.warn('Fuel: cloud save failed', e);
+      this.set('error', e.code === 'permission-denied' ? 'Firestore rules are blocking writes.' : authMsg(e));
+    }
+  },
+  async writeSplit(paths) {
+    const docs = new Map();
+    for (const p of paths) {
+      const [sec, key] = p.split('/');
+      const v = key == null ? S[sec] : S[sec][key]; if (!v) continue;
+      const id = docFor(sec, key); const o = docs.get(id) || {}; docs.set(id, o);
+      if (key == null) o[sec] = v;
+      else { const f = sec === 'weights' ? 'weights' : sec === 'days' ? 'days' : 'items'; (o[f] = o[f] || {})[key] = v; }
+    }
+    const ids = [...docs.keys()];
+    for (let i = 0; i < ids.length; i += 400) {            // batches hold up to 500 writes
+      const batch = this.db.batch();
+      for (const id of ids.slice(i, i + 400)) batch.set(this.col().doc(id), JSON.parse(JSON.stringify(docs.get(id))), { merge: true });
+      await batch.commit();
+    }
+  },
+  async writeLegacy(paths) {
     const fuel = {};
     for (const p of paths) {
       const [sec, key] = p.split('/');
@@ -98,14 +192,7 @@ export const CLOUD = {
       (fuel[sec] = fuel[sec] || {})[key] = S[sec][key];
     }
     const token = Math.random().toString(36).slice(2); this.token = token;
-    try {
-      await this.ref().set({ fuel: JSON.parse(JSON.stringify(fuel)), fuelToken: token, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-      this.set(dirty.size ? 'saving' : 'saved');
-    } catch (e) {
-      for (const p of paths) dirty.add(p);
-      console.warn('Fuel: cloud save failed', e);
-      this.set('error', e.code === 'permission-denied' ? 'Firestore rules are blocking writes.' : authMsg(e));
-    }
+    await this.ref().set({ fuel: JSON.parse(JSON.stringify(fuel)), fuelToken: token, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
   },
   async google() {
     const p = new firebase.auth.GoogleAuthProvider();

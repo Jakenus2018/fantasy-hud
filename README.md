@@ -44,14 +44,14 @@ Sign-in and cross-device sync use [Firebase](https://console.firebase.google.com
    rules_version = '2';
    service cloud.firestore {
      match /databases/{database}/documents {
-       match /users/{uid} {
+       match /users/{uid}/{document=**} {
          allow read, write: if request.auth != null && request.auth.uid == uid;
        }
      }
    }
    ```
 
-Each user can read and write only their own `users/{uid}` document, which holds their teams for both data sources plus a small name cache for rostered players.
+Each user can read and write only their own `users/{uid}` document and the documents under it. The document holds their teams for both data sources plus a small name cache for rostered players; Fuel's log lives in the `users/{uid}/fuel/` sub-collection. (The earlier rules matched only `users/{uid}`; Fuel keeps working under them but shows a one-time setup notice until they're replaced.)
 
 **How sync behaves**
 
@@ -88,6 +88,6 @@ A third, separate page at [`fuel/`](fuel/index.html): a calorie counter built fo
 - **Meal builder** — add every ingredient (search, scan or pick), set how many servings it makes, and optionally the cooked weight. Then log it by the serving or by the gram.
 - **Also** — water glasses, exercise (MET-based estimates that count only calories above resting, optionally added to the day's budget), weigh-ins, and editing or undoing any entry.
 - **History** — 7/30/90-day stats (average intake vs. target, days on target, estimated fat loss from the logged deficit, weight change, logging streak), a calories-vs-target chart, a weight trend with a 7-day average and projection, a month calendar colored by how each day went, and a list of every logged day. Tap any day to view or edit it.
-- **Data** — sign-in is required (the same Firebase account as Gridiron HUD). The log is stored in the `fuel` field of `users/{uid}`; the existing rules already cover it, and only changed items are written. The browser keeps a copy so the page works offline: a device that has signed in before opens without a connection and uploads its changes when it's back online. If a different account signs in on the same device, that device's copy is cleared first, so two people's logs never mix. Sign-out is refused while changes are still waiting to upload. You can also back up and restore as JSON and export the daily log as CSV.
+- **Data** — sign-in is required (the same Firebase account as Gridiron HUD). The log is stored as small documents under `users/{uid}/fuel/` so it never approaches Firestore's 1 MB-per-document limit: `meta` (plan, settings, weigh-ins), one `m-YYYY-MM` per month of days, and the food library and saved meals sharded across `foods-0…15` and `recipes-0…7`. Only changed records are written. This needs the sub-collection rule above. Under the older rules, Fuel falls back to the `fuel` field of `users/{uid}` and shows a setup notice; once the rules are updated, it moves the data over and removes the old field on its own. The browser keeps a copy so the page works offline: a device that has signed in before opens without a connection and uploads its changes when it's back online. If a different account signs in on the same device, that device's copy is cleared first, so two people's logs never mix. Sign-out is refused while changes are still waiting to upload. You can also back up and restore as JSON and export the daily log as CSV.
 
 Static files only, no build step.

@@ -149,23 +149,32 @@ export function resetLocal() {
 export function mergeFromStorage(raw) {
   try { return mergeIn(JSON.parse(raw)).changed; } catch (e) { return false; }
 }
-export function mergeIn(remote) {
+// partial: remote holds only some records (a live update), so missing ones aren't "local-only".
+export function mergeIn(remote, { partial = false } = {}) {
   let changed = false; const push = [];
   remote = remote || {};   // nothing in the cloud yet: everything here gets uploaded
   for (const sec of ['profile', 'settings']) {
     const r = remote[sec], l = S[sec];
     if (r && (!l || (r.u || 0) > (l.u || 0))) { S[sec] = r; changed = true; }
-    else if (l && (!r || (l.u || 0) > (r.u || 0))) push.push(sec);
+    else if (l && (r ? (l.u || 0) > (r.u || 0) : !partial)) push.push(sec);
   }
   for (const sec of ['foods', 'recipes', 'days', 'weights']) {
     const r = remote[sec] || {}, l = S[sec];
     for (const k of Object.keys(r)) {
+      if (!r[k]) continue;
       if (!l[k] || (r[k].u || 0) > (l[k].u || 0)) { l[k] = r[k]; changed = true; }
     }
-    for (const k of Object.keys(l)) if (!r[k] || (l[k].u || 0) > (r[k].u || 0)) push.push(sec + '/' + k);
+    for (const k of Object.keys(l)) if (r[k] ? (l[k].u || 0) > (r[k].u || 0) : !partial) push.push(sec + '/' + k);
   }
   if (changed) saveLocal();
   return { changed, push };
+}
+// Every record, as dirty paths (used to copy everything to a new storage layout).
+export function allPaths() {
+  const out = [];
+  for (const sec of ['profile', 'settings']) if (S[sec]) out.push(sec);
+  for (const sec of ['foods', 'recipes', 'days', 'weights']) for (const k of Object.keys(S[sec])) out.push(sec + '/' + k);
+  return out;
 }
 
 /* ---------- convenience accessors ---------- */

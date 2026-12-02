@@ -6,7 +6,7 @@ import {
 import { plan, defaultProfile, ACTIVITY, SPLITS, RATES, LB, IN } from './nutrition.js';
 import { lookupCode, searchOnline, sameCode, validGtin, normalizeCode } from './lookup.js';
 import { Scanner, scanImageFile, getDetector } from './scanner.js';
-import { CLOUD, authMsg } from './cloud.js';
+import { CLOUD, authMsg, RULES } from './cloud.js';
 
 /* ================= helpers ================= */
 const $ = s => document.querySelector(s);
@@ -250,7 +250,8 @@ function syncBanner() {
   const el = $('#syncBan'); if (!el) return;
   const off = !CLOUD.user || CLOUD.status === 'error';
   el.innerHTML = off && CLOUD.owner() && (CLOUD.status === 'error' || !navigator.onLine)
-    ? `<div class="banner"><span>Not syncing right now — changes are kept on this device and upload when you’re back online.</span></div>` : '';
+    ? `<div class="banner"><span>Not syncing right now — changes are kept on this device and upload when you’re back online.</span></div>`
+    : CLOUD.user && CLOUD.needsRules ? `<div class="banner info"><span>One-time setup needed so your log can grow past about a year.</span><button class="link" data-act="showacct">Show me</button></div>` : '';
 }
 window.addEventListener('online', syncBanner); window.addEventListener('offline', syncBanner);
 
@@ -855,8 +856,14 @@ function acctHtml() {
     const age = CLOUD.savedAt ? Math.round((Date.now() - CLOUD.savedAt) / 1000) : null;
     const line = { saved: age == null ? 'Synced' : age < 10 ? 'Saved just now' : age < 60 ? `Saved ${age}s ago` : `Saved ${Math.floor(age / 60)}m ago`, saving: 'Saving…', error: CLOUD.msg || 'Sync problem', off: 'Connecting…' }[CLOUD.status];
     return `<div class="me-acct"><span class="av">${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : esc((u.displayName || u.email || '?')[0].toUpperCase())}</span><div style="min-width:0;flex:1"><b>${esc(u.displayName || (u.email || '').split('@')[0])}</b><div class="muted" style="font-size:13px;overflow:hidden;text-overflow:ellipsis">${esc(u.email || '')}</div></div><button class="btn sm ghost" data-act="signout">Sign out</button></div>
-      <p class="note" style="color:${CLOUD.status === 'error' ? 'var(--over)' : 'var(--good)'}">${esc(line)}</p><p class="note">Same account as Gridiron HUD. Your log is stored in your account and follows you to any device.</p>`;
+      <p class="note" style="color:${CLOUD.status === 'error' ? 'var(--over)' : 'var(--good)'}">${esc(line)}</p><p class="note">Same account as Gridiron HUD. Your log is stored in your account and follows you to any device.</p>${CLOUD.needsRules ? rulesHtml() : ''}`;
   }
+}
+// Shown until the Firestore rules allow Fuel's per-month storage (users/{uid}/fuel/...).
+function rulesHtml() {
+  return `<div class="warnbox"><b>One-time setup needed for long-term storage.</b> Your log is syncing, but it’s all in one account record, which Firebase caps at 1 MB (roughly a year of logging). To lift the limit, open the <a href="https://console.firebase.google.com/project/fantasy-hud/firestore/rules" target="_blank" rel="noopener" style="color:var(--acc)">Firebase console → Firestore → Rules</a>, replace the rules with the ones below and press <b>Publish</b>, then reload this page. Fuel moves your data over by itself.</div>
+    <pre class="mono" style="margin:10px 0 0;padding:10px 12px;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;font-size:11.5px;white-space:pre-wrap;color:var(--ink-2)">${esc(RULES)}</pre>
+    <button class="btn sm ghost" data-act="copyrules" style="margin-top:8px">Copy rules</button>`;
 }
 function signInHtml() {
   const up = UI.acctMode === 'signup';
@@ -1005,6 +1012,8 @@ const ACT = {
   google: async () => { try { await CLOUD.google(); toast('Signed in'); } catch (e) { const m = $('#amsg'); if (m) m.textContent = authMsg(e); } },
   acctmode: () => { UI.acctMode = UI.acctMode === 'signup' ? 'signin' : 'signup'; renderGate(); },
   retry: () => { CLOUD.init(); renderGate(); },
+  showacct: () => showAcct(),
+  copyrules: async () => { try { await navigator.clipboard.writeText(RULES); toast('Rules copied'); } catch (e) { toast('Select the rules text and copy it'); } },
   forgot: async () => { const em = $('#aform').em.value.trim(), m = $('#amsg'); if (!em) { m.textContent = 'Enter your email first.'; return; } try { await CLOUD.reset(em); m.textContent = 'Reset email sent — check your inbox.'; m.classList.add('ok'); } catch (e) { m.textContent = authMsg(e); } },
   signout: async () => { try { await CLOUD.signOut(); toast('Signed out'); } catch (e) { toast(authMsg(e)); } },
 };
@@ -1081,7 +1090,8 @@ function refreshPlanCard() {
   const c = $('#planCard'); if (!c || !UI.pdraft) return;
   const pr = profile(); c.innerHTML = planInner(plan(UI.pdraft, pr ? currentKg() : UI.pdraft.kg), UI.pdraft);
 }
-$('#acctBtn').addEventListener('click', () => { go('me'); setTimeout(() => { const c = $('#acctCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); });
+function showAcct() { go('me'); setTimeout(() => { const c = $('#acctCard'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
+$('#acctBtn').addEventListener('click', showAcct);
 
 /* ================= clock: 6 AM rollover ================= */
 setInterval(() => {
