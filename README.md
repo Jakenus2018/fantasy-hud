@@ -73,3 +73,21 @@ A second, separate page at [`space/`](space/index.html): a 3D aerial view of eve
 - **Conditions** — [Open-Meteo](https://open-meteo.com) weather now and at T-0, scored against common launch-commit thresholds (ground and upper-level winds, precipitation, lightning potential, cloud, visibility); sun/moon, twilight-plume outlook and whether the launch is visible from the visitor; live ISS position.
 
 Static files only, no build step; three.js loads from jsDelivr.
+
+---
+
+# Fuel — `/fuel`
+
+A third, separate page at [`fuel/`](fuel/index.html): a calorie counter built for steady weight loss. Works on a phone (add it to the home screen) and on a desktop.
+
+- **Plan** — sex, age, height, weight and activity give a resting burn (Mifflin–St Jeor) and maintenance (TDEE); the daily target is maintenance minus 500 kcal per lb/week, so the default 2 lb/week is ~1,000 kcal/day below maintenance. It never goes below 1,200 kcal (women) / 1,500 kcal (men) unless that safety minimum is switched off; when the floor kicks in, the page shows the real weekly rate. Protein/carb/fat goals come from a macro split (high-protein by default), plus fiber, saturated-fat, sodium and water goals. The target recalculates as new weights are logged, and a goal weight gives a projected date.
+- **Days start at 6:00 AM** — anything logged between midnight and 5:59 AM counts toward the previous day. The header shows the countdown and the page rolls over on its own.
+- **Barcode scanning** — the camera scanner uses the browser's `BarcodeDetector` where there is one (Chrome/Android) and otherwise loads a ZXing-WASM version of the same API ([`barcode-detector`](https://www.npmjs.com/package/barcode-detector), from jsDelivr), so it works on iPhone Safari too. You can also type the number or scan a photo. Codes are looked up in [Open Food Facts](https://world.openfoodfacts.org) and then in [USDA FoodData Central](https://fdc.nal.usda.gov) branded foods. If a product can't be found or has no calorie data, you get a form to fill in from the label, and it's saved with the barcode for next time.
+- **Search** — your own foods and meals first, then USDA generic foods (with household portions like "1 medium" or "1 cup") and Open Food Facts / USDA brands. USDA uses the shared `DEMO_KEY` (about 30 searches/hour); a free personal key from api.data.gov can be pasted on the Plan tab.
+- **Quick add** — Recent, Favorites, Frequent and Meals chips on the Today screen add a food in one tap at the amount you last used. There's also a quick-calories box, "copy yesterday's breakfast", and **Save as a meal** on any meal.
+- **Meal builder** — add every ingredient (search, scan or pick), set how many servings it makes, and optionally the cooked weight. Then log it by the serving or by the gram.
+- **Also** — water glasses, exercise (MET-based estimates that count only calories above resting, optionally added to the day's budget), weigh-ins, and editing or undoing any entry.
+- **History** — 7/30/90-day stats (average intake vs. target, days on target, estimated fat loss from the logged deficit, weight change, logging streak), a calories-vs-target chart, a weight trend with a 7-day average and projection, a month calendar colored by how each day went, and a list of every logged day. Tap any day to view or edit it.
+- **Data** — saved in the browser, and synced through the same Firebase sign-in as Gridiron HUD (the `fuel` field of `users/{uid}`; the existing rules already cover it, and only changed items are written). Backup/restore as JSON and export the daily log as CSV.
+
+Static files only, no build step.
