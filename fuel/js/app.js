@@ -231,7 +231,7 @@ function weightCard(k) {
 }
 function renderToday() {
   const k = UI.day, d = getDay(k);
-  $('#v-today').innerHTML = `
+  $('#v-today').innerHTML = `<div id="syncBan"></div>
     ${k !== UI.today ? `<div class="banner"><span>Viewing ${dayLabel(k, true)} — anything you add goes to this day.</span><button class="link" data-act="today">Back to today</button></div>` : ''}
     <div class="cols two"><div>
       ${summaryCard(k, d)}
@@ -243,7 +243,16 @@ function renderToday() {
       ${weightCard(k)}
     </div></div>`;
   UI.flash = null;
+  syncBanner();
 }
+// Warn on Today when changes aren't reaching the account (offline / sync error).
+function syncBanner() {
+  const el = $('#syncBan'); if (!el) return;
+  const off = !CLOUD.user || CLOUD.status === 'error';
+  el.innerHTML = off && CLOUD.owner() && (CLOUD.status === 'error' || !navigator.onLine)
+    ? `<div class="banner"><span>Not syncing right now — changes are kept on this device and upload when you’re back online.</span></div>` : '';
+}
+window.addEventListener('online', syncBanner); window.addEventListener('offline', syncBanner);
 
 /* ================= ADD ================= */
 function localMatches(q) {
@@ -768,7 +777,7 @@ function renderMe() {
   const u = CLOUD.user;
   const planHtml = `
     <div class="card" id="planCard">${planInner(p, draft)}</div>
-    <div class="card" id="acctCard"><h2>Account <small>${u ? 'syncing' : 'optional'}</small></h2>${acctHtml()}</div>`;
+    <div class="card" id="acctCard">${acctCardInner()}</div>`;
   const formHtml = `
     <form class="card" id="pform"><h2>About you</h2>
       <div class="form-grid">
@@ -793,7 +802,7 @@ function renderMe() {
     </div>
     <div class="card"><h2>Your data</h2>
       <div class="row-btns"><button class="btn sm ghost" data-act="export">Backup (JSON)</button><button class="btn sm ghost" data-act="csv">Daily log (CSV)</button><label class="btn sm ghost">Restore<input type="file" accept="application/json,.json" id="importFile" hidden></label><button class="btn sm danger" data-act="erase">Erase everything</button></div>
-      <p class="note">${u ? 'Synced to your account and saved on this device.' : 'Saved in this browser. Sign in to sync between your phone and computer.'}</p>
+      <p class="note">Stored in your account, with a copy on this device for offline use.</p>
     </div>`;
   // first visit: the form comes first; afterwards the plan leads
   $('#v-me').innerHTML = pr ? `<div class="cols two"><div>${planHtml}</div><div>${formHtml}${restHtml}</div></div>`
@@ -838,29 +847,48 @@ function commitProfile(rerender = true) {
   const t = getDay(UI.today); if (t) { const p = P(); t.tgt = p.target; t.tdee = Math.round(p.tdee); touch('days', UI.today); }
   if (rerender) render();
 }
+function acctCardInner() { return `<h2>Account <small>${CLOUD.user ? 'synced' : ''}</small></h2>${acctHtml()}`; }
 function acctHtml() {
-  if (!CLOUD.ready) return `<p class="note" style="margin:0">${CLOUD.status === 'error' ? 'The account service couldn’t load — your log is saved on this device.' : 'Loading…'}</p>`;
   const u = CLOUD.user;
-  if (u) {
+  if (!u) return `<p class="note" style="margin:0">${CLOUD.status === 'error' ? esc(CLOUD.msg) + ' — changes are kept on this device and upload once you’re back online.' : 'Connecting…'}</p>`;
+  {
     const age = CLOUD.savedAt ? Math.round((Date.now() - CLOUD.savedAt) / 1000) : null;
     const line = { saved: age == null ? 'Synced' : age < 10 ? 'Saved just now' : age < 60 ? `Saved ${age}s ago` : `Saved ${Math.floor(age / 60)}m ago`, saving: 'Saving…', error: CLOUD.msg || 'Sync problem', off: 'Connecting…' }[CLOUD.status];
     return `<div class="me-acct"><span class="av">${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : esc((u.displayName || u.email || '?')[0].toUpperCase())}</span><div style="min-width:0;flex:1"><b>${esc(u.displayName || (u.email || '').split('@')[0])}</b><div class="muted" style="font-size:13px;overflow:hidden;text-overflow:ellipsis">${esc(u.email || '')}</div></div><button class="btn sm ghost" data-act="signout">Sign out</button></div>
-      <p class="note" style="color:${CLOUD.status === 'error' ? 'var(--over)' : 'var(--good)'}">${esc(line)}</p><p class="note">Same account as Gridiron HUD. Your log follows you to any device.</p>`;
+      <p class="note" style="color:${CLOUD.status === 'error' ? 'var(--over)' : 'var(--good)'}">${esc(line)}</p><p class="note">Same account as Gridiron HUD. Your log is stored in your account and follows you to any device.</p>`;
   }
+}
+function signInHtml() {
   const up = UI.acctMode === 'signup';
-  return `<p class="note" style="margin:0 0 12px">Sign in to sync your log between your phone and computer — same account as Gridiron HUD.</p>
+  return `
     <button class="btn wide" data-act="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.1.8-4.6l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
     <div class="or">or email</div>
     <form id="aform" style="display:grid;gap:8px"><input name="em" type="email" placeholder="Email" autocomplete="email" required><input name="pw" type="password" placeholder="${up ? 'Choose a password (6+ characters)' : 'Password'}" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required><button class="btn pri" type="submit">${up ? 'Create account' : 'Sign in'}</button></form>
     <div style="display:flex;justify-content:space-between;margin-top:10px"><button class="link" data-act="acctmode">${up ? 'I have an account' : 'Create an account'}</button>${up ? '' : '<button class="link" data-act="forgot">Forgot password?</button>'}</div>
     <p class="amsg" id="amsg"></p>`;
 }
+/* Sign-in is required: the gate covers the app until an account is signed in.
+   A device that was signed in before keeps working offline if the account service can't be reached. */
+function renderGate() {
+  const g = $('#gate'), known = !!CLOUD.owner();
+  let html = null;
+  if (CLOUD.user) html = null;
+  else if (CLOUD.ready && CLOUD.authKnown) html = `<h1>${UI.acctMode === 'signup' ? 'Create your account' : 'Sign in to Fuel'}</h1><p class="lead">Your log, meals and weigh-ins are stored in your account, so nothing is lost if you clear your browser or switch phones. Same account as Gridiron HUD.</p><div class="card">${signInHtml()}</div>`;
+  else if (known) html = null;                     // returning device: open while the account reconnects
+  else if (CLOUD.status === 'error') html = `<h1>Can’t reach sign-in</h1><p class="lead">Fuel needs your account to store your log. Check your connection and try again.</p><button class="btn pri wide" data-act="retry">Try again</button>`;
+  else html = `<div class="status"><span class="spin"></span>Connecting…</div>`;
+  if (html == null) { if (!g.hidden) { g.hidden = true; g.innerHTML = ''; document.body.style.overflow = ''; } return; }
+  const keepEm = g.querySelector('[name=em]'), em = keepEm ? keepEm.value : '';
+  g.innerHTML = `<div class="gate-card"><div class="gate-brand"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="#263027" stroke-width="8"/><path d="M32 10a22 22 0 1 1-21 29" fill="none" stroke="#c8f560" stroke-width="8" stroke-linecap="round"/></svg><b>FUEL</b></div>${html}</div>`;
+  const ne = g.querySelector('[name=em]'); if (ne && em) ne.value = em;
+  g.hidden = false; document.body.style.overflow = 'hidden';
+}
 function renderAcctBtn() {
   const b = $('#acctBtn'); if (!CLOUD.ready) return; b.hidden = false;
   const u = CLOUD.user;
   $('#acctAv').innerHTML = u ? (u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : esc((u.displayName || u.email || '?')[0].toUpperCase())) : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg>';
   $('#acctDot').className = 'dot ' + (u ? CLOUD.status : '');
-  b.title = u ? (CLOUD.msg || 'Synced') : 'Sign in to sync';
+  b.title = u ? (CLOUD.msg || 'Synced') : 'Not signed in';
 }
 
 /* ================= scanner ================= */
@@ -975,9 +1003,10 @@ const ACT = {
     go('today'); toast('Everything erased');
   },
   google: async () => { try { await CLOUD.google(); toast('Signed in'); } catch (e) { const m = $('#amsg'); if (m) m.textContent = authMsg(e); } },
-  acctmode: () => { UI.acctMode = UI.acctMode === 'signup' ? 'signin' : 'signup'; $('#acctCard').innerHTML = `<h2>Account <small>optional</small></h2>${acctHtml()}`; },
+  acctmode: () => { UI.acctMode = UI.acctMode === 'signup' ? 'signin' : 'signup'; renderGate(); },
+  retry: () => { CLOUD.init(); renderGate(); },
   forgot: async () => { const em = $('#aform').em.value.trim(), m = $('#amsg'); if (!em) { m.textContent = 'Enter your email first.'; return; } try { await CLOUD.reset(em); m.textContent = 'Reset email sent — check your inbox.'; m.classList.add('ok'); } catch (e) { m.textContent = authMsg(e); } },
-  signout: async () => { try { await CLOUD.signOut(); toast('Signed out — your log stays on this device'); } catch (e) { toast(authMsg(e)); } },
+  signout: async () => { try { await CLOUD.signOut(); toast('Signed out'); } catch (e) { toast(authMsg(e)); } },
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.closest('#sheet')) return;
@@ -1069,7 +1098,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { co
 CLOUD.on(kind => {
   renderAcctBtn();
   if (kind === 'data' || kind === 'remote') { UI.pdraft = null; if (sheetWrap.hidden) render(); }
-  else if ((kind === 'auth' || kind === 'ready' || kind === 'status') && UI.tab === 'me') { const c = $('#acctCard'); if (c) c.innerHTML = `<h2>Account <small>${CLOUD.user ? 'syncing' : 'optional'}</small></h2>${acctHtml()}`; }
+  else if ((kind === 'auth' || kind === 'ready' || kind === 'status') && UI.tab === 'me') { const c = $('#acctCard'); if (c) c.innerHTML = acctCardInner(); }
+  if (kind !== 'status' || !CLOUD.user) renderGate();
+  if (kind === 'status' && UI.tab === 'today') syncBanner();
 });
 window.addEventListener('pagehide', () => flushLocal());
 window.addEventListener('storage', e => { if (e.key === 'fuel.v1' && e.newValue && mergeFromStorage(e.newValue)) { UI.pdraft = null; if (sheetWrap.hidden) render(); } });
@@ -1078,6 +1109,7 @@ window.addEventListener('hashchange', () => { const t = location.hash.slice(1); 
 /* ================= boot ================= */
 const startTab = (location.hash || '').slice(1);
 go(VIEWS.includes(startTab) ? startTab : 'today');
+renderGate();
 CLOUD.init();
 // warm up the barcode engine on devices without a native one, so the first scan is quick
 if (!('BarcodeDetector' in window)) setTimeout(() => getDetector().catch(() => {}), 2500);

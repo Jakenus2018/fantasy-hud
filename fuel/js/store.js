@@ -138,6 +138,12 @@ export function replaceAll(data) {
   for (const fn of listeners) fn();
 }
 
+// Forget this device's copy (used when a different account signs in here).
+export function resetLocal() {
+  const b = blank(); for (const k of Object.keys(b)) S[k] = b[k];
+  dirty.clear(); saveLocal();
+}
+
 // Merge another copy (cloud) into S, newest-wins per item. Returns {changed, push:[paths local wins]}.
 // Another tab saved: take its newer items.
 export function mergeFromStorage(raw) {
@@ -145,7 +151,7 @@ export function mergeFromStorage(raw) {
 }
 export function mergeIn(remote) {
   let changed = false; const push = [];
-  if (!remote) return { changed, push };
+  remote = remote || {};   // nothing in the cloud yet: everything here gets uploaded
   for (const sec of ['profile', 'settings']) {
     const r = remote[sec], l = S[sec];
     if (r && (!l || (r.u || 0) > (l.u || 0))) { S[sec] = r; changed = true; }

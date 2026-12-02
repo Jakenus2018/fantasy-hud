@@ -321,6 +321,19 @@ main{padding:14px var(--gut) calc(var(--navh) + env(safe-area-inset-bottom) + 28
 .amsg{font-size:13px;color:var(--over);min-height:1em;margin:8px 0 0}
 .amsg.ok{color:var(--good)}
 
+/* ---------- sign-in gate ---------- */
+.gate{position:fixed;inset:0;z-index:90;overflow:auto;display:flex;align-items:center;justify-content:center;
+  padding:calc(env(safe-area-inset-top) + 24px) var(--gut) calc(env(safe-area-inset-bottom) + 24px);
+  background:var(--bg);background-image:radial-gradient(700px 380px at 80% -10%,rgba(200,245,96,.10),transparent 60%),radial-gradient(600px 360px at -10% 110%,rgba(108,196,255,.06),transparent 60%)}
+.gate-card{width:100%;max-width:400px}
+.gate-brand{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.gate-brand svg{width:34px;height:34px}
+.gate-brand b{font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:.14em}
+.gate h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1.05;margin:0 0 8px;letter-spacing:.01em}
+.gate .lead{color:var(--ink-2);margin:0 0 20px;font-size:15px}
+.gate .card{padding:18px}
+.gate .status{justify-content:center}
+
 /* ---------- sheet (bottom drawer / dialog) ---------- */
 .sheet-wrap{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;animation:bgin .2s}
 @keyframes bgin{from{background:rgba(0,0,0,0)}}
@@ -451,6 +464,8 @@ main{padding:14px var(--gut) calc(var(--navh) + env(safe-area-inset-bottom) + 28
     </div>
   </div>
 </div>
+
+<div class="gate" id="gate" hidden></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastAct" hidden></button></div>
 
