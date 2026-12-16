@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CruiseRadar — Cruise Price Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="CruiseRadar — track and compare cruise prices across Royal Caribbean and Celebrity Cruises: staterooms, packages, excursions and price history.">
+<meta name="theme-color" content="#0b111b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b111b'/%3E%3Cpath d='M32 10a22 22 0 1 0 22 22' fill='none' stroke='%23338ced' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M32 20a12 12 0 1 0 12 12' fill='none' stroke='%23c9a46b' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23eef3fb'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#0b111b; --surface:#121a26; --surface-2:#18222f; --surface-3:#203043;
+  --ink:#eef3fb; --ink-2:#b9c5d6; --ink-3:#8494a9; --ink-4:#5a6a80;
+  --line:rgba(238,243,251,.10); --line-2:rgba(238,243,251,.06);
+  --acc:#5aa9ff; --acc-ink:#04162b;
+  --good:#3fcf8e; --warn:#f2b441; --bad:#ff6b6b; --info:#7aa7ff;
+  --sample:#ff9a3c;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"DM Mono",ui-monospace,Menlo,monospace;
+  --r:12px; --r-sm:8px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--acc);text-decoration:none} a:hover{text-decoration:underline}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;min-width:0;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
+input[type=checkbox],input[type=radio]{width:auto}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-3)} .small{font-size:12px}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em} h1{font-size:22px} h2{font-size:17px} h3{font-size:14px}
+
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);border-radius:var(--r-sm);padding:7px 12px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--surface-3)} .btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:transparent} .btn.pri:hover{filter:brightness(1.08)}
+.btn.ghost{background:none} .btn.danger{color:var(--bad)} .btn.sm{padding:4px 9px;font-size:12px}
+
+/* ---- shell */
+header.top{position:sticky;top:0;z-index:20;background:rgba(11,17,27,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-2)}
+.top-in{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:18px;padding:10px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:800;font-size:18px;letter-spacing:.02em}
+.brand svg{width:26px;height:26px} .brand:hover{text-decoration:none}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap}
+nav.tabs a{color:var(--ink-2);padding:7px 11px;border-radius:var(--r-sm);font-weight:600;position:relative}
+nav.tabs a:hover{background:var(--surface-2);text-decoration:none}
+nav.tabs a.on{color:var(--ink);background:var(--surface-2)}
+nav.tabs .badge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+@media(max-width:700px){header.top{position:static}}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
+.banner{border-radius:var(--r);padding:10px 14px;margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid}
+.banner.sample{background:rgba(255,154,60,.09);border-color:rgba(255,154,60,.35)}
+.banner.info{background:rgba(122,167,255,.07);border-color:rgba(122,167,255,.25)}
+.banner b{font-weight:700} .banner .grow{flex:1;min-width:240px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:4px 0 16px;flex-wrap:wrap}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* ---- cruise line selector */
+.linesel{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface);gap:2px}
+.linesel button{border:0;background:none;border-radius:999px;padding:6px 14px;font-weight:600;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;gap:7px}
+.linesel button.on{background:var(--surface-3);color:var(--ink)}
+.linesel button i,.lb i{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.lb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:1px 9px 1px 7px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--surface-2)}
+
+/* ---- cards & grid */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))} .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r);padding:16px;min-width:0}
+.card>h2,.card>h3,.card-h{margin-bottom:12px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.kpi .v{font:600 28px/1.1 var(--mono);margin-top:6px} .kpi .l{color:var(--ink-3);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.empty{color:var(--ink-3);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:var(--r-sm)}
+.section{margin-top:18px}
+
+/* ---- status */
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;border:1px solid}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.connected{color:var(--good);border-color:rgba(63,207,142,.35)}
+.pill.degraded,.pill.awaiting_authorization{color:var(--warn);border-color:rgba(242,180,65,.35)}
+.pill.error{color:var(--bad);border-color:rgba(255,107,107,.35)}
+.pill.not_configured,.pill.disabled{color:var(--ink-3);border-color:var(--line)}
+.pill.live{color:var(--good);border-color:rgba(63,207,142,.35)} .pill.manual_only{color:var(--info);border-color:rgba(122,167,255,.3)}
+.pill.unavailable,.pill.unknown{color:var(--ink-3);border-color:var(--line)}
+.prov{display:flex;flex-direction:column;gap:10px}
+.prov dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13px}
+.prov dt{color:var(--ink-3)} .prov dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;border-radius:4px;padding:1px 5px;vertical-align:1px}
+.tag.sample{color:var(--sample);border:1px solid rgba(255,154,60,.5)}
+.tag.provider{color:var(--good);border:1px solid rgba(63,207,142,.4)}
+.tag.manual,.tag.import{color:var(--info);border:1px solid rgba(122,167,255,.35)}
+.up{color:var(--bad)} .down{color:var(--good)}
+
+/* ---- tables */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;color:var(--ink-3);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line-2);vertical-align:top}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--surface-2)}
+td.r,th.r{text-align:right}
+.sub{color:var(--ink-3);font-size:12px}
+
+/* ---- forms */
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));align-items:end}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-3);font-weight:600}
+.form label.wide{grid-column:1/-1} .form .actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.form label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink-2)}
+.hint{font-size:12px;color:var(--ink-3);margin-top:4px}
+.err{color:var(--bad);font-size:13px} .ok{color:var(--good);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden}
+.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;color:var(--ink-2);font-weight:600}
+.seg button.on{background:var(--surface-3);color:var(--ink)}
+
+/* ---- chart */
+.chart{position:relative}
+.chart svg text.tick{fill:var(--ink-3);font:11px var(--mono)}
+.chart .grid line{stroke:var(--line-2)} .chart .hair{stroke:var(--ink-3);stroke-width:1}
+.chart-empty{color:var(--ink-3);padding:40px;text-align:center}
+.chart-tip{position:absolute;top:8px;background:var(--surface-3);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;font-size:12px;pointer-events:none;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.tip-date{color:var(--ink-3);margin-bottom:4px}
+.tip-row{display:grid;grid-template-columns:14px auto 1fr;gap:8px;align-items:center;padding:1px 0}
+.tip-row i,.legend i{width:14px;height:0;display:inline-block}
+.tip-row b{font-family:var(--mono)} .tip-row span{color:var(--ink-3)}
+.legend{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px}
+.legend li{display:flex;align-items:center;gap:6px} .legend b{font-weight:700} .legend span{color:var(--ink-2)}
+.chart-table{margin-top:10px} .chart-table summary{cursor:pointer;color:var(--ink-3);font-size:12px}
+.chart-table table{margin-top:8px}
+
+/* ---- compare */
+.cmp th.sail{min-width:220px;vertical-align:bottom;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}
+.cmp td.rowh{font-weight:700;min-width:160px}
+.cmp .price{font:600 16px var(--mono)}
+.note{font-size:12px;color:var(--warn);margin-top:2px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 10px}
+.chip button{background:none;border:0;color:var(--ink-3);cursor:pointer;font-size:16px;line-height:1}
+.tabs2{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.tabs2 button{border:1px solid var(--line);background:none;border-radius:999px;padding:5px 12px;cursor:pointer;color:var(--ink-2);font-weight:600}
+.tabs2 button.on{background:var(--surface-3);color:var(--ink)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--surface-3);border:1px solid var(--line);border-radius:var(--r);padding:10px 16px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:90vw}
+.boot{display:grid;place-items:center;min-height:60vh;color:var(--ink-3);text-align:center}
+dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:18px;max-width:560px;width:92vw}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#/"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10a22 22 0 1 0 22 22" fill="none" stroke="#338ced" stroke-width="5" stroke-linecap="round"/><path d="M32 20a12 12 0 1 0 12 12" fill="none" stroke="#c9a46b" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="32" r="4" fill="#eef3fb"/></svg>CruiseRadar</a>
+    <nav class="tabs" id="nav">
+      <a href="#/" data-r="dashboard">Dashboard</a>
+      <a href="#/search" data-r="search">Search</a>
+      <a href="#/watchlist" data-r="watchlist">Watchlist</a>
+      <a href="#/history" data-r="history">Price history</a>
+      <a href="#/compare" data-r="compare">Compare</a>
+      <a href="#/integrations" data-r="integrations">Integrations</a>
+      <a href="#/data" data-r="data">Data</a>
+    </nav>
+  </div>
+</header>
+<main id="app"><div class="boot"><div>Loading the CruiseRadar database…</div></div></main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

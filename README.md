@@ -91,3 +91,27 @@ A third, separate page at [`fuel/`](fuel/index.html): a calorie counter built fo
 - **Data** — sign-in is required (the same Firebase account as Gridiron HUD). The log is stored as small documents under `users/{uid}/fuel/` so it never approaches Firestore's 1 MB-per-document limit: `meta` (plan, settings, weigh-ins), one `m-YYYY-MM` per month of days, and the food library and saved meals sharded across `foods-0…15` and `recipes-0…7`. Only changed records are written. This needs the sub-collection rule above. Under the older rules, Fuel falls back to the `fuel` field of `users/{uid}` and shows a setup notice; once the rules are updated, it moves the data over and removes the old field on its own. The browser keeps a copy so the page works offline: a device that has signed in before opens without a connection and uploads its changes when it's back online. If a different account signs in on the same device, that device's copy is cleared first, so two people's logs never mix. Sign-out is refused while changes are still waiting to upload. You can also back up and restore as JSON and export the daily log as CSV.
 
 Static files only, no build step.
+
+---
+
+# CruiseRadar — `/cruise`
+
+A fourth, separate page at [`cruise/`](cruise/index.html): a cruise price tracker that supports **Royal Caribbean International** and **Celebrity Cruises** as equal cruise lines.
+
+- **Cruise line selector**: *All Cruise Lines / Royal Caribbean / Celebrity Cruises* on the dashboard, search, watchlist and price history pages. It filters every list, count and chart.
+- **Search**: sailings by date, length, region, departure port, ship, stateroom type and maximum price. When a line's provider is connected, its feed can be searched too.
+- **Sailing pages**: stateroom prices under each line's own categories and fare types; beverage, shore excursion, dining, internet, spa and gratuity prices; change since the last price, the low and high, a step-line price history, and similar sailings on the other line.
+- **Watchlist and alerts**: watch a category, a package or a sailing's lowest fare, with a target price and a drop threshold.
+- **Compare**: two to four sailings across lines. Staterooms can be grouped by broad type or by direct equivalents only. Celebrity's Concierge Class, AquaClass and The Retreat suites never pair with a Royal Caribbean room. Warnings say where categories or fares differ. An inclusion-adjusted estimate adds what a cruise-only fare lacks compared with Celebrity's All Included, using recorded package prices only. Packages are paired only when they are the same kind of product, and any difference in their recorded terms is listed. Excursions are grouped by port and never treated as identical.
+- **Integrations**: a status panel for each provider, `RoyalCaribbeanProvider` and `CelebrityCruisesProvider`. Each shows its connection status, which data types it has, the last successful update, failed collection jobs, API limitations and the pricing source.
+- **Data**: add sailings by hand, import prices from CSV (each row is checked against its own line's catalog), edit each line's catalog, and back up or restore the database.
+
+## No fabricated pricing
+
+Neither cruise line offers a public pricing API, and CruiseRadar does not scrape their sites. **Both providers start as *Not connected*.** Live pricing needs authorized API access for each line, through a partner or distribution agreement, served to CruiseRadar as described in [`cruise/docs/provider-feed.md`](cruise/docs/provider-feed.md). Until then the app holds only prices you record or import. Every price carries a FEED, MANUAL or IMPORT tag and a note on where it was seen. An optional sample dataset can be loaded from the Data page to try the app. Its prices are made up, are tagged SAMPLE everywhere, trigger a banner while loaded, and are removed in one click.
+
+## Data model
+
+[`cruise/db/schema.sql`](cruise/db/schema.sql) runs in SQLite (sql.js, WebAssembly, loaded from jsDelivr) and is saved in the browser's IndexedDB. Tables: `cruise_lines`, `data_providers`, `provider_config`, `provider_capabilities`, `collection_jobs`, `ships`, `stateroom_categories`, `fare_types`, `promotions`, `sailings`, `addon_products`, `price_observations`, `watchlist_items`, `alerts` and `ports`. Every ship, sailing, category, fare, add-on, price, watchlist item, provider and job carries a `cruise_line_id`. Triggers refuse any row that links records from two cruise lines, such as a Celebrity category priced on a Royal Caribbean sailing. Adding Carnival, Norwegian, MSC or Princess takes a catalog module and a provider class, with no schema change. The steps are in the feed doc.
+
+Static files only, no build step.
