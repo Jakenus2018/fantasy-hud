@@ -63,7 +63,7 @@ function banners() {
   if (!live.length && setting('ui.hide_feed_banner') !== '1')
     out.push(h('div.banner.info', { role: 'note' },
       h('div.grow', {}, h('b', {}, 'No live pricing feed is connected. '),
-        'Royal Caribbean and Celebrity Cruises each need their own authorized API access. Until a feed is connected, ',
+        'Royal Caribbean and Celebrity Cruises each need their own feed — an authorized API, or the CruiseRadar scraper for advertised fares. Until one is connected, ',
         'CruiseRadar tracks only prices you record or import, and labels every price with its source.'),
       h('a.btn.sm', { href: '#/integrations' }, 'Integration status'),
       h('button.btn.sm.ghost', { onclick: () => { setting('ui.hide_feed_banner', '1'); refresh(); } }, 'Dismiss')));

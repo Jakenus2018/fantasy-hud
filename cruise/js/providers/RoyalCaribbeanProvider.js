@@ -26,15 +26,16 @@ export class RoyalCaribbeanProvider extends CruiseLineProvider {
   static lineCode = 'RCI';
   static catalog = catalog;
   static pricingSource =
-    'Not connected. When connected: fares and add-on prices from an authorized Royal Caribbean feed (a travel-partner / ' +
-    'distribution API under a commercial agreement, or your own collector operating under one), mapped to Royal Caribbean’s ' +
-    'own categories. Until then: prices you record or import, each labelled with its source.';
+    'Not connected. Two ways to connect: (1) an authorized Royal Caribbean feed (a partner / distribution API under a commercial ' +
+    'agreement) — full fares and add-ons; or (2) the CruiseRadar scraper (cruise/scraper), which reads royalcaribbean.com’s public ' +
+    'itinerary pages — lowest advertised fare per itinerary only. Until then: prices you record or import, each labelled with its source.';
   static apiLimitations =
-    'Royal Caribbean does not publish a public pricing API. Its consumer website is not an API and is not used. ' +
-    'Partner feeds typically limit request rates, markets and currencies; the limits reported by your feed are shown here once connected.';
+    'Royal Caribbean does not publish a public pricing API. The scraper sees only what public itinerary pages show: one featured ' +
+    'sail date and its lowest advertised per-person fare (category not stated). Per-category, per-date and Cruise Planner ' +
+    '(drinks, Wi-Fi, dining, spa, excursions) prices are not on those pages.';
   static accessRequirements =
-    'Requires authorized API access to Royal Caribbean pricing (partner or distribution agreement) and a feed URL + token ' +
-    'serving the CruiseRadar provider contract.';
+    'Requires a feed URL serving the CruiseRadar provider contract for Royal Caribbean: an authorized partner feed, or the ' +
+    'CruiseRadar scraper’s /rci/ feed running on your computer.';
 
   normalizeShipName(name) {
     const n = String(name).trim();

@@ -1,6 +1,6 @@
 # CruiseRadar provider feed contract
 
-Royal Caribbean and Celebrity Cruises don't publish public pricing APIs. CruiseRadar does not scrape their websites. Each cruise line's provider (`RoyalCaribbeanProvider`, `CelebrityCruisesProvider`) connects instead to an **authorized feed**: an HTTPS service that serves the JSON contract below and is backed by data you are allowed to use. That could be a partner or distribution API reached through a commercial agreement, or a collector you run under one.
+Royal Caribbean and Celebrity Cruises don't publish public pricing APIs. Each cruise line's provider (`RoyalCaribbeanProvider`, `CelebrityCruisesProvider`) connects instead to an **authorized feed**: an HTTPS service that serves the JSON contract below and is backed by data you are allowed to use. That could be a partner or distribution API reached through a commercial agreement, or the CruiseRadar scraper in `cruise/scraper/`, which serves this contract from the lines' public itinerary pages with limited data (see its README).
 
 **Each cruise line needs its own feed.** A provider refuses a feed whose `/status` reports a different `cruise_line`. One provider being connected never marks another as connected.
 

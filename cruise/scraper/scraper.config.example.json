@@ -1,0 +1,13 @@
+{
+  "delaySeconds": 8,
+  "port": 8787,
+  "host": "127.0.0.1",
+  "token": "",
+  "allowedOrigins": ["*"],
+  "contact": "",
+  "dataDir": "data",
+  "lines": {
+    "RCI": { "enabled": true, "maxPagesPerRun": 40, "ships": [], "ports": [], "nightsMin": null, "nightsMax": null, "match": [] },
+    "CEL": { "enabled": true, "maxPagesPerRun": 40, "ships": [], "ports": [], "nightsMin": null, "nightsMax": null, "match": [] }
+  }
+}

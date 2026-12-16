@@ -1,0 +1,15 @@
+{
+  "name": "cruiseradar-scraper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reads Royal Caribbean and Celebrity public itinerary pages and serves them to CruiseRadar as provider feeds.",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "bin": { "cruiseradar-scraper": "./cruiseradar-scraper.js" },
+  "scripts": {
+    "scrape": "node cruiseradar-scraper.js scrape",
+    "serve": "node cruiseradar-scraper.js serve --every 360",
+    "status": "node cruiseradar-scraper.js status",
+    "test": "node --test test/*.test.js"
+  }
+}

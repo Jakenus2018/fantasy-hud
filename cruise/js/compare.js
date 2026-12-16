@@ -14,6 +14,7 @@ import { all, one } from './db.js';
 import { latestBySeries, FAMILY_LABEL } from './prices.js';
 
 export const KEY_LABEL = {
+  'lowest.advertised': 'Lowest advertised fare (cabin type not stated)',
   'inside.standard': 'Standard inside', 'inside.virtual_view': 'Inside with virtual view', 'inside.view_onboard': 'Inside with onboard view',
   'oceanview.standard': 'Standard ocean view', 'oceanview.panoramic': 'Panoramic ocean view',
   'balcony.standard': 'Standard balcony / veranda', 'balcony.view_onboard': 'Balcony facing an onboard neighborhood',
@@ -107,6 +108,8 @@ function attrDiff(items) {
 }
 
 // ----------------------------------------------------------- the comparison
+const rowKeyOf = (c, mode) => (c.compare_key === 'lowest.advertised' ? c.compare_key
+  : c.family === 'other' ? null : mode === 'strict' ? c.compare_key : c.family);
 export function compareSailings(ids, { mode = 'family' } = {}) {
   const sailings = ids.map(sailingSummary).filter(Boolean);
   const cats = new Map(), adds = new Map();
@@ -121,18 +124,19 @@ export function compareSailings(ids, { mode = 'family' } = {}) {
   const catalogFor = s => all('SELECT * FROM stateroom_categories WHERE cruise_line_id = ? ORDER BY rank', [s.cruise_line_id])
     .filter(c => !c.ship_classes || !s.ship_class || (parse(c.ship_classes) || []).includes(s.ship_class));
   for (const s of sailings) for (const c of catalogFor(s)) {
-    if (c.family === 'other') continue;
-    const key = mode === 'strict' ? c.compare_key : c.family;
+    const advertised = c.compare_key === 'lowest.advertised';   // same definition on every line: the site's "from" price
+    if (c.family === 'other' && !advertised) continue;
+    const key = rowKeyOf(c, mode);
     if (!key) continue;
-    const order = { inside: 1, oceanview: 2, balcony: 3, suite: 4 }[c.family] * 1000 + (mode === 'strict' ? c.rank : 0);
-    const label = mode === 'strict' ? KEY_LABEL[key] || key : FAMILY_LABEL[c.family];
+    const order = advertised ? 0 : { inside: 1, oceanview: 2, balcony: 3, suite: 4 }[c.family] * 1000 + (mode === 'strict' ? c.rank : 0);
+    const label = advertised || mode === 'strict' ? KEY_LABEL[key] || key : FAMILY_LABEL[c.family];
     const r = rowKeys.get(key);
     if (!r || order < r.order) rowKeys.set(key, { key, label, family: c.family, order });
   }
   const staterooms = [...rowKeys.values()].sort((a, b) => a.order - b.order).map(row => {
     const cells = sailings.map(s => {
-      const lineCats = catalogFor(s).filter(c => (mode === 'strict' ? c.compare_key : c.family) === row.key);
-      const prices = cats.get(s.id).filter(p => (mode === 'strict' ? p.cat_key : p.family) === row.key)
+      const lineCats = catalogFor(s).filter(c => rowKeyOf(c, mode) === row.key);
+      const prices = cats.get(s.id).filter(p => rowKeyOf({ compare_key: p.cat_key, family: p.family }, mode) === row.key)
         .map(p => ({ ...p, pp: perPersonCruise(p, s.nights) })).filter(p => p.pp);
       prices.sort((a, b) => a.pp.cents - b.pp.cents);
       const best = prices[0] || null;
@@ -161,6 +165,8 @@ export function compareSailings(ids, { mode = 'family' } = {}) {
         if (!notes.some(x => x.includes(c.best.category_name) && x.includes(o.best.category_name))) notes.push(n);
       }
     }
+    if (row.key === 'lowest.advertised' && cells.filter(c => c.best).length > 1)
+      notes.push('Each line’s advertised “from” price may be for a different kind of stateroom and a different sail date; use it as a headline, not a like-for-like comparison.');
     const incl = cells.map(c => c.inclusions);
     if (cells.filter(c => c.best).length > 1 && new Set(incl.map(i => [...i].sort().join())).size > 1)
       notes.push('The fares include different things (see “Fare includes”), so the prices are not like for like; the inclusion-adjusted estimate adds what one fare lacks, where its price is recorded.');

@@ -1,0 +1,76 @@
+{
+ "packageCode": "OA3BH183",
+ "groupId": "OA03FLL-3075456475",
+ "sailDate": "2027-01-08",
+ "name": "Perfect Day CocoCay & Bahamas Cruise",
+ "totalNights": 3,
+ "destination": {
+  "code": "BAHAM",
+  "name": "Bahamas"
+ },
+ "isAllInclusive": false,
+ "hasFlights": true,
+ "totalSailings": 38,
+ "hasShoreExcursions": true,
+ "voyageType": "OCEAN",
+ "lowestPrice": {
+  "amount": 297.81,
+  "total": 595.62
+ },
+ "ship": {
+  "code": "OA",
+  "name": "Oasis of the Seas"
+ },
+ "chapters": [
+  {
+   "number": 1,
+   "code": "FLL",
+   "name": "Fort Lauderdale, Florida",
+   "type": "LOCATION",
+   "activity": "EMBARK",
+   "startDate": "2027-01-08",
+   "endDate": "2027-01-08"
+  },
+  {
+   "number": 2,
+   "code": "NAS",
+   "name": "Nassau, Bahamas",
+   "type": "LOCATION",
+   "activity": "DOCKED",
+   "startDate": "2027-01-09",
+   "endDate": "2027-01-09"
+  },
+  {
+   "number": 3,
+   "code": "PCC",
+   "name": "Perfect Day CocoCay, Bahamas",
+   "type": "LOCATION",
+   "activity": "DOCKED",
+   "startDate": "2027-01-10",
+   "endDate": "2027-01-10"
+  },
+  {
+   "number": 4,
+   "code": "FLL",
+   "name": "Fort Lauderdale, Florida",
+   "type": "LOCATION",
+   "activity": "DEBARK",
+   "startDate": "2027-01-11",
+   "endDate": "2027-01-11"
+  }
+ ],
+ "tags": [
+  {
+   "id": "OA03FLL-3075456475_id17",
+   "label": "Exclusive Loyalty Savings"
+  },
+  {
+   "id": "OA03FLL-3075456475_id44",
+   "label": "Last Minute Cruise Deals"
+  },
+  {
+   "id": "OA03FLL-3075456475_id72",
+   "label": "Early Booking Bonus"
+  }
+ ]
+}

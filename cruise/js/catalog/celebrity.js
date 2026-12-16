@@ -35,6 +35,10 @@ export const SHIPS = [
 const RETREAT = ['The Retreat lounge and sundeck', 'Luminae restaurant', 'Suite-level drinks and Wi-Fi (fare dependent)', 'Gratuities (fare dependent)'];
 
 export const STATEROOM_CATEGORIES = [
+  // What the public itinerary page advertises ("from" price). The page doesn't say
+  // which category it is for, so it is never paired with a specific room type.
+  { name: 'Lowest advertised fare', family: 'other', compare_key: 'lowest.advertised', rank: 1,
+    description: 'Lowest per-person price Celebrity’s itinerary page advertises for its featured sailing. Stateroom category not stated.' },
   { name: 'Inside', family: 'inside', compare_key: 'inside.standard', rank: 10 },
   { name: 'Ocean View', family: 'oceanview', compare_key: 'oceanview.standard', rank: 20 },
   { name: 'Veranda', family: 'balcony', compare_key: 'balcony.standard', rank: 30 },

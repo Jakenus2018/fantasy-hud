@@ -36,6 +36,10 @@ export const SHIPS = [
 // compare_key equivalence classes are shared across lines (see compare.js);
 // a key is assigned only where the product really is the same kind of thing.
 export const STATEROOM_CATEGORIES = [
+  // What the public itinerary page advertises ("from" price). The page doesn't say
+  // which category it is for, so it is never paired with a specific room type.
+  { name: 'Lowest advertised fare', family: 'other', compare_key: 'lowest.advertised', rank: 1,
+    description: 'Lowest per-person price Royal Caribbean’s itinerary page advertises for its featured sailing. Stateroom category not stated.' },
   { name: 'Interior', family: 'inside', compare_key: 'inside.standard', rank: 10 },
   { name: 'Interior with Virtual Balcony', family: 'inside', compare_key: 'inside.virtual_view', rank: 12,
     description: 'Interior room with a floor-to-ceiling screen showing a live view outside.' },

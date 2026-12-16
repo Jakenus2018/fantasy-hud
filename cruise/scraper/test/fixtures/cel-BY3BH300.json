@@ -1,0 +1,72 @@
+{
+ "packageCode": "BY3BH300",
+ "groupId": "BY03FLL-61209752",
+ "sailDate": "2028-12-15",
+ "name": "Bahamas Weekend Getaway",
+ "totalNights": 3,
+ "destination": {
+  "code": "BAHAM",
+  "name": "Bahamas"
+ },
+ "isAllInclusive": false,
+ "hasFlights": false,
+ "totalSailings": 2,
+ "hasShoreExcursions": true,
+ "voyageType": "OCEAN",
+ "lowestPrice": {
+  "amount": 382.38,
+  "total": 764.76
+ },
+ "ship": {
+  "code": "BY",
+  "name": "Celebrity Beyond"
+ },
+ "chapters": [
+  {
+   "number": 1,
+   "code": "FLL",
+   "name": "Fort Lauderdale, Florida",
+   "type": "LOCATION",
+   "activity": "EMBARK",
+   "startDate": "2028-12-15",
+   "endDate": "2028-12-15"
+  },
+  {
+   "number": 2,
+   "code": "BIM",
+   "name": "Bimini, Bahamas",
+   "type": "LOCATION",
+   "activity": "DOCKED",
+   "startDate": "2028-12-16",
+   "endDate": "2028-12-16"
+  },
+  {
+   "number": 3,
+   "code": "NAS",
+   "name": "Nassau, Bahamas",
+   "type": "LOCATION",
+   "activity": "DOCKED",
+   "startDate": "2028-12-17",
+   "endDate": "2028-12-17"
+  },
+  {
+   "number": 4,
+   "code": "FLL",
+   "name": "Fort Lauderdale, Florida",
+   "type": "LOCATION",
+   "activity": "DEBARK",
+   "startDate": "2028-12-18",
+   "endDate": "2028-12-18"
+  }
+ ],
+ "tags": [
+  {
+   "id": "BY03FLL-61209752_testOne",
+   "label": "75% Off 2nd Guest"
+  },
+  {
+   "id": "BY03FLL-61209752_testOne",
+   "label": "Up to $350 Instant Savings"
+  }
+ ]
+}

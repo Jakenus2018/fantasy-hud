@@ -31,16 +31,16 @@ export class CelebrityCruisesProvider extends CruiseLineProvider {
   static lineCode = 'CEL';
   static catalog = catalog;
   static pricingSource =
-    'Not connected. When connected: fares (All Included, cruise-only and Retreat suite fares) and add-on prices from an ' +
-    'authorized Celebrity Cruises feed under a commercial agreement, mapped to Celebrity’s own categories and fare rules. ' +
-    'Until then: prices you record or import, each labelled with its source.';
+    'Not connected. Two ways to connect: (1) an authorized Celebrity Cruises feed under a commercial agreement — All Included, ' +
+    'cruise-only and Retreat fares plus add-ons; or (2) the CruiseRadar scraper (cruise/scraper), which reads celebritycruises.com’s ' +
+    'public itinerary pages — lowest advertised fare per itinerary only. Until then: prices you record or import, each labelled with its source.';
   static apiLimitations =
-    'Celebrity Cruises does not publish a public pricing API, and access to Royal Caribbean data does not imply access to ' +
-    'Celebrity data — it needs its own authorization and its own feed. Fare inclusions differ by market and promotion; ' +
-    'the limits reported by your feed are shown here once connected.';
+    'Celebrity Cruises does not publish a public pricing API, and a Royal Caribbean connection says nothing about Celebrity — it needs ' +
+    'its own feed. The scraper sees only one featured sail date per itinerary page and its lowest advertised per-person fare, without ' +
+    'the stateroom category or whether the fare is All Included.';
   static accessRequirements =
-    'Requires authorized API access to Celebrity Cruises pricing (partner or distribution agreement) and a feed URL + token ' +
-    'serving the CruiseRadar provider contract.';
+    'Requires a feed URL serving the CruiseRadar provider contract for Celebrity Cruises: an authorized partner feed, or the ' +
+    'CruiseRadar scraper’s /cel/ feed running on your computer.';
 
   normalizeShipName(name) {
     const n = String(name).trim();

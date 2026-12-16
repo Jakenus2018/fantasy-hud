@@ -10,13 +10,16 @@ export function integrationsView({ query }) {
     h('div.page-head', {}, h('div', {}, h('h1', {}, 'Integrations'),
       h('div.muted', {}, 'Each cruise line has its own provider, with its own connection, data availability, schedule and job log.'))),
     h('div.card', { style: { marginBottom: '14px' } },
-      h('h3', {}, 'Why the providers start as “Not connected”'),
+      h('h3', {}, 'Connecting a provider'),
       h('p.muted', { style: { margin: '8px 0 0' } },
-        'Neither Royal Caribbean nor Celebrity Cruises offers a public pricing API, and CruiseRadar does not scrape their websites. ',
-        'Live pricing needs authorized access for each line: a partner or distribution API under a commercial agreement, or your own ',
-        'collector service operating under one. Point a provider at a feed that serves the CruiseRadar provider contract ',
-        '(cruise/docs/provider-feed.md) and it will verify the connection, report what the feed offers, and start collecting for your watched sailings. ',
-        'Until then, every price in CruiseRadar is one you recorded or imported, labelled as such.')),
+        'Neither Royal Caribbean nor Celebrity Cruises offers a public pricing API. Each provider connects to a feed that serves the CruiseRadar ',
+        'provider contract (cruise/docs/provider-feed.md), one per cruise line:'),
+      h('ul.muted', { style: { margin: '6px 0 0', paddingLeft: '20px' } },
+        h('li', {}, h('b', {}, 'An authorized feed'), ' — a partner or distribution API under a commercial agreement: full fares and packages.'),
+        h('li', {}, h('b', {}, 'The CruiseRadar scraper'), ' (cruise/scraper) on your computer: reads the lines’ public itinerary pages, obeying robots.txt, ',
+          'and serves http://127.0.0.1:8787/rci/ and /cel/. It only sees each itinerary’s lowest advertised fare for one featured sail date. ',
+          'Automated collection may conflict with the cruise lines’ website terms; run it at your own discretion and at a gentle pace.')),
+      h('p.muted', { style: { margin: '8px 0 0' } }, 'Until a provider is connected, every price in CruiseRadar is one you recorded or imported, labelled as such.')),
     h('div.grid.g2', {}, providers().map(p => panel(p, focus === p.providerKey))));
 }
 

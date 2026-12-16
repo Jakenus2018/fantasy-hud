@@ -5,7 +5,7 @@ import { LINE_MODULES } from './catalog/index.js';
 const SQLJS_VERSION = '1.17.0';
 const SQLJS_BASE = `https://cdn.jsdelivr.net/npm/sql.js@${SQLJS_VERSION}/dist/`;
 const IDB_NAME = 'cruiseradar', IDB_STORE = 'kv', IDB_KEY = 'db';
-export const CATALOG_VERSION = 1;
+export const CATALOG_VERSION = 2;
 
 let SQL = null, db = null, saveTimer = null;
 const listeners = new Set();

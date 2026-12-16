@@ -108,7 +108,12 @@ A fourth, separate page at [`cruise/`](cruise/index.html): a cruise price tracke
 
 ## No fabricated pricing
 
-Neither cruise line offers a public pricing API, and CruiseRadar does not scrape their sites. **Both providers start as *Not connected*.** Live pricing needs authorized API access for each line, through a partner or distribution agreement, served to CruiseRadar as described in [`cruise/docs/provider-feed.md`](cruise/docs/provider-feed.md). Until then the app holds only prices you record or import. Every price carries a FEED, MANUAL or IMPORT tag and a note on where it was seen. An optional sample dataset can be loaded from the Data page to try the app. Its prices are made up, are tagged SAMPLE everywhere, trigger a banner while loaded, and are removed in one click.
+Neither cruise line offers a public pricing API. **Both providers start as *Not connected*.** Each one connects separately to a feed that serves [`cruise/docs/provider-feed.md`](cruise/docs/provider-feed.md). That feed can be either of these:
+
+- an **authorized feed**: a partner or distribution API under a commercial agreement, with full fares and packages;
+- the **CruiseRadar scraper** in [`cruise/scraper/`](cruise/scraper/README.md), a small Node tool you run yourself. It reads the lines' public itinerary pages, obeys robots.txt, sends one request at a time and stops if blocked. It serves `/rci/` and `/cel/` feeds on your computer, or exports a CSV. It sees only each itinerary's lowest advertised fare for one featured sail date, so CruiseRadar files those prices under a "Lowest advertised fare" category that is never matched to a stateroom type.
+
+Until then, the app holds only prices you record or import. Until then the app holds only prices you record or import. Every price carries a FEED, MANUAL or IMPORT tag and a note on where it was seen. An optional sample dataset can be loaded from the Data page to try the app. Its prices are made up, are tagged SAMPLE everywhere, trigger a banner while loaded, and are removed in one click.
 
 ## Data model
 

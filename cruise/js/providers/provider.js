@@ -61,8 +61,10 @@ export class CruiseLineProvider {
     run(`INSERT INTO data_providers (cruise_line_id, provider_key, display_name, transport, connection_status, status_detail,
            pricing_source, api_limitations, access_requirements)
          VALUES (?,?,?, 'partner_feed', 'not_configured', ?, ?, ?, ?)
-         ON CONFLICT(provider_key) DO UPDATE SET display_name=excluded.display_name, pricing_source=excluded.pricing_source,
-           api_limitations=excluded.api_limitations, access_requirements=excluded.access_requirements`,
+         ON CONFLICT(provider_key) DO UPDATE SET display_name=excluded.display_name, access_requirements=excluded.access_requirements,
+           -- keep what a connected feed reported about itself
+           pricing_source = CASE WHEN data_providers.connection_status IN ('connected','degraded') THEN data_providers.pricing_source ELSE excluded.pricing_source END,
+           api_limitations = CASE WHEN data_providers.connection_status IN ('connected','degraded') THEN data_providers.api_limitations ELSE excluded.api_limitations END`,
       [lid, C.providerKey, C.displayName, 'No authorized feed configured.', C.pricingSource, C.apiLimitations, C.accessRequirements]);
     this.id = val('SELECT id FROM data_providers WHERE provider_key = ?', [C.providerKey]);
     this.lineId = lid;
@@ -248,10 +250,9 @@ export class CruiseLineProvider {
         for (const raw of r.staterooms) {
           const p = this.normalizeStateroomPrice(raw, r);
           if (!p) continue;
-          recordObservation({ ...p, sailing_id: s.id, subject_type: 'stateroom', provider_id: this.id, source_kind: 'provider',
+          if (this.recordOnce({ ...p, sailing_id: s.id, subject_type: 'stateroom', provider_id: this.id, source_kind: 'provider',
             observed_at: r.observed_at || now(), currency: r.currency || p.currency || 'USD',
-            source_detail: `${this.displayName} feed` }, { inTx: true });
-          n++;
+            source_detail: `${this.displayName} feed` })) n++;
         }
         this.touchCapability('stateroom_pricing'); this.touchCapability('stateroom_categories'); this.touchCapability('price_history');
         return n;
@@ -271,10 +272,9 @@ export class CruiseLineProvider {
         for (const raw of r.addons) {
           const p = this.normalizeAddonPrice({ ...raw, type: raw.type || type });
           if (!p) continue;
-          recordObservation({ ...p, sailing_id: s.id, subject_type: 'addon', provider_id: this.id, source_kind: 'provider',
+          if (this.recordOnce({ ...p, sailing_id: s.id, subject_type: 'addon', provider_id: this.id, source_kind: 'provider',
             observed_at: r.observed_at || now(), currency: r.currency || p.currency || 'USD',
-            source_detail: `${this.displayName} feed` }, { inTx: true });
-          n++;
+            source_detail: `${this.displayName} feed` })) n++;
         }
         this.touchCapability(type);
         return n;
@@ -291,6 +291,17 @@ export class CruiseLineProvider {
       if (this.capability(t) === 'live')
         try { out.addons += await this.collectAddons(sailingId, t); } catch (e) { out.errors.push(e.message); }
     return out;
+  }
+
+  // A feed answering again with the same reading (same time, same price) is not a new observation.
+  recordOnce(o) {
+    const dup = val(`SELECT id FROM price_observations WHERE provider_id = ? AND sailing_id = ? AND stateroom_category_id IS ?
+        AND addon_product_id IS ? AND fare_type_id IS ? AND price_basis = ? AND observed_at = ? AND price_cents = ?`,
+    [this.id, o.sailing_id, o.stateroom_category_id ?? null, o.addon_product_id ?? null, o.fare_type_id ?? null, o.price_basis,
+      o.observed_at, o.price_cents]);
+    if (dup) return false;
+    recordObservation(o, { inTx: true });
+    return true;
   }
 
   // ----------------------------------------------------- normalization

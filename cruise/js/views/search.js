@@ -109,7 +109,11 @@ function providerSearchPanel(lid, q) {
           e.target.disabled = true;
           try {
             const ids = await p.searchCruises({ from: q.from, to: q.to, nightsMin: q.nmin, nightsMax: q.nmax, region: q.region });
-            toast(`${p.displayName}: ${ids.length} sailing${ids.length === 1 ? '' : 's'} found and saved.`);
+            // Fetch current prices for what was found (capped, and still subject to the provider's rate limit).
+            let priced = 0;
+            if (p.capability('stateroom_pricing') === 'live')
+              for (const id of ids.slice(0, 30)) { try { await p.collectPricing(id); priced++; } catch { /* logged as a failed job */ } }
+            toast(`${p.displayName}: ${ids.length} sailing${ids.length === 1 ? '' : 's'} found; prices checked for ${priced}.`);
           } catch (err) { toast(err.message, 6000); }
           refresh();
         } }, `Search ${lineById(p.lineId).short_name} feed`)
